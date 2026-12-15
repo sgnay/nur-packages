@@ -14,6 +14,8 @@
 | `sunloginclient-nixos-module` | 向日葵远程控制 NixOS 模块（`services.sunloginclient.enable`） | ✅ 可用 |
 | `velotype` | [Velotype](https://github.com/manyougz/velotype) — 基于 Rust + GPUI 的原生 Markdown 编辑器 (WYSIWYG/源码) | ✅ 可用 |
 | `goose-desktop` | [Goose Desktop](https://github.com/aaif-goose/goose) — Goose AI Agent 桌面图形应用 | ✅ 可用 |
+| `syncclipboard` | [SyncClipboard](https://github.com/Jeric-X/SyncClipboard) — 跨平台剪贴板同步与历史记录管理客户端 | ✅ 可用 |
+| `syncclipboard-nixos-module` | SyncClipboard NixOS 模块（`programs.syncclipboard.enable`，配置 `/dev/uinput` 访问权限） | ✅ 可用 |
 
 ## 使用方式
 
@@ -35,6 +37,9 @@ nix run github:sgnay/sgnur-packages#univpn
 
 # 运行 Goose Desktop
 nix run github:sgnay/sgnur-packages#goose-desktop
+
+# 运行 SyncClipboard
+nix run github:sgnay/sgnur-packages#syncclipboard
 ```
 
 #### 作为 NixOS 模块启用
@@ -44,9 +49,16 @@ nix run github:sgnay/sgnur-packages#goose-desktop
   imports = [
     inputs.sgnur-packages.nixosModules.univpn
     inputs.sgnur-packages.nixosModules.sunloginclient
+    inputs.sgnur-packages.nixosModules.syncclipboard
   ];
   services.univpn.enable = true;
   services.sunloginclient.enable = true;
+
+  # SyncClipboard 的全局快捷键在 Wayland 下需要读写 /dev/uinput
+  programs.syncclipboard = {
+    enable = true;
+    users = [ "sgnay" ];
+  };
 }
 ```
 
@@ -86,6 +98,7 @@ in {
 # 构建单个包
 nix build .#univpn
 nix build .#sunloginclient
+nix build .#syncclipboard
 
 # 检查评估
 nix-env -f . -qa \* --meta --xml --drv-path --show-trace
@@ -103,11 +116,13 @@ nix-env -f . -qa \* --meta --xml --drv-path --show-trace
 │   ├── univpn/            # UniVPN 包
 │   ├── sunloginclient/    # 向日葵远程控制客户端包
 │   ├── velotype/          # Velotype Markdown 编辑器
-│   └── goose-desktop/     # Goose Desktop AI Agent
+│   ├── goose-desktop/     # Goose Desktop AI Agent
+│   └── syncclipboard/     # SyncClipboard 剪贴板同步客户端
 ├── nixos-modules/
 │   ├── default.nix        # NixOS 模块索引
 │   ├── univpn.nix         # UniVPN NixOS 模块
-│   └── sunloginclient.nix # 向日葵远程控制 NixOS 模块
+│   ├── sunloginclient.nix # 向日葵远程控制 NixOS 模块
+│   └── syncclipboard.nix  # SyncClipboard 输入设备权限模块
 ├── lib/                   # 库函数
 └── overlays/              # Overlays
 ```

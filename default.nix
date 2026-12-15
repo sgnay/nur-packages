@@ -11,4 +11,5 @@
   sunloginclient = pkgs.callPackage ./pkgs/sunloginclient { };
   velotype = pkgs.callPackage ./pkgs/velotype { };
   goose-desktop = pkgs.callPackage ./pkgs/goose-desktop { };
+  syncclipboard = pkgs.callPackage ./pkgs/syncclipboard { };
 }

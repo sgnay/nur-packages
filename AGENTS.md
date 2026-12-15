@@ -24,11 +24,13 @@ sgnur-packages/
 │   ├── sunloginclient/        # 向日葵远程控制客户端 (AweSun)
 │   │   └── default.nix
 │   ├── velotype/              # Velotype Markdown 编辑器
-│   └── goose-desktop/         # Goose Desktop AI Agent
+│   ├── goose-desktop/         # Goose Desktop AI Agent
+│   └── syncclipboard/         # SyncClipboard 剪贴板同步客户端
 ├── nixos-modules/
 │   ├── default.nix            # NixOS 模块集合
 │   ├── univpn.nix             # UniVPN NixOS 模块（使用 pkgs.univpn）
-│   └── sunloginclient.nix     # 向日葵远程控制 NixOS 模块
+│   ├── sunloginclient.nix     # 向日葵远程控制 NixOS 模块
+│   └── syncclipboard.nix      # SyncClipboard 输入设备权限模块
 ├── lib/
 │   └── default.nix            # 库函数（当前为空占位）
 ├── overlays/
@@ -76,7 +78,32 @@ sgnur-packages/
   - 安装 `.desktop` 桌面入口文件及多分辨率图标
 - **注册**: `default.nix` → `pkgs.callPackage ./pkgs/velotype { }`
 
-### 5. CI 流水线 (`.github/workflows/build.yml`)
+### 5. SyncClipboard 包 (`pkgs/syncclipboard`)
+
+- **版本**: `3.3.5`
+- **描述**: [SyncClipboard](https://github.com/Jeric-X/SyncClipboard) — 跨平台剪贴板同步与历史记录管理桌面客户端（.NET + Avalonia）
+- **源**: 官方 `SyncClipboard_linux_x64.rpm`（非 AppImage：rpm 内已是普通 ELF，省掉 FUSE 运行时）
+- **构建方案**:
+  - `rpm2cpio | cpio` 解开 `/opt/xyz.jericx.desktop.syncclipboard` 树，不经过 rpm 包管理器
+  - `autoPatchelfHook` 补 RPATH；**仅**放行 `liblttng-ust.so.0` 缺失（soname 已升 .so.1，ABI 不兼容，且只在 .NET 追踪诊断时 dlopen）
+  - 删除自带的 `SyncClipboard.Updater` 与 `update_info.json`（Nix 下不可自更新）
+  - 重写 `.desktop`（原文件写死 `Exec=/opt/...`），`makeWrapper` 注入 `LD_LIBRARY_PATH` 兜住 .NET 运行时 dlopen 的 `libicu` / `libssl`
+  - `dontStrip = true`（避免破坏 .NET 调试符号映射）
+  - `installCheckPhase` 校验 wrapper 确实注入了 `LD_LIBRARY_PATH`
+- **平台**: 仅 `x86_64-linux`
+- **注册**: `default.nix` → `pkgs.callPackage ./pkgs/syncclipboard { }`
+
+### 6. SyncClipboard NixOS 模块 (`nixos-modules/syncclipboard.nix`)
+
+- **启用**: `programs.syncclipboard.enable`
+- **选项**: `package`（默认 `pkgs.syncclipboard`）、`installPackage`、`group`（默认 `uinput`）、`users`（需入组的用户名列表）
+- **功能**: 创建专用 `uinput` 组、把 `/dev/uinput` 归入该组并设 `0660`、把指定用户加入组、加载 `uinput` 内核模块
+- **为何不用 `uaccess`**: NixOS 的 `extraRules` 落在 `99-local.rules`，而处理 uaccess 标签的 `73-seat-late.rules` 更早执行；udev 按文件名字典序，99 > 73，故写在 extraRules 里的 uaccess 是死代码
+- `event*` 设备无需处理：logind 已按 `seat` 标签给登录用户 ACL
+- **注册**: `nixos-modules/default.nix`
+- 注：模块默认值引用 `pkgs.syncclipboard`，因此需通过 overlay 或显式传 `package` 引入
+
+### 7. CI 流水线 (`.github/workflows/build.yml`)
 
 - **触发器**: PR、push 到 main/master、每日定时（02:51）、手动触发
 - **矩阵**: `nixpkgs-unstable`, `nixos-unstable`, `nixos-26.05`
