@@ -12,6 +12,7 @@
 , alsa-lib
 , dbus
 , openssl
+, aws-lc
 , udev
 , stdenv
 , gtk3
@@ -57,6 +58,7 @@ rustPlatform.buildRustPackage rec {
     alsa-lib
     dbus
     openssl
+    aws-lc
     udev
   ];
 
@@ -83,6 +85,7 @@ rustPlatform.buildRustPackage rec {
         alsa-lib
         dbus
         openssl
+        aws-lc
         udev
         stdenv.cc.cc.lib
       ]}" \
